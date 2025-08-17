@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Speech Impairment Detection</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 2rem; }
+    .card { max-width: 720px; padding: 1.25rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+    .row { display: flex; gap: 1rem; margin-top: 1rem; }
+    button { padding: 0.75rem 1rem; border: 0; border-radius: 8px; cursor: pointer; }
+    #startBtn { background: #1f6feb; color: white; }
+    #stopBtn { background: #d0383e; color: white; }
+    .muted { color: #666; }
+    .prompt { font-size: 1.1rem; margin: 0.5rem 0 1rem; }
+    .result { font-weight: 600; margin-top: 1rem; font-size: 1.1rem; }
+    .status { margin-top: 0.5rem; }
+    .fallback { margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Speech Impairment Detection</h2>
+    <p class="muted">Read the sentence below clearly, then press <b>Start</b>, read it, and press <b>Stop</b>.</p>
+
+    <div id="prompt" class="prompt"></div>
+
+    <div class="row">
+      <button id="startBtn">Start</button>
+      <button id="stopBtn">Stop</button>
+    </div>
+
+    <div id="status" class="status muted">Idle.</div>
+    <div id="result" class="result"></div>
+
+    <div class="fallback">
+      <details>
+        <summary>Or upload a WAV file instead</summary>
+        <input type="file" id="fileInput" accept="audio/wav"/>
+        <button id="uploadBtn">Upload & Predict</button>
+      </details>
+    </div>
+  </div>
+
+  <script src="/static/record.js"></script>
+  <script>
+    // Rotate prompts each load
+    const prompts = {{ prompts|tojson }};
+    const idx = Math.floor(Math.random() * prompts.length);
+    const sentence = prompts[idx];
+    document.getElementById("prompt").textContent = sentence;
+
+    // Fallback upload flow
+    document.getElementById("uploadBtn").addEventListener("click", async () => {
+      const fi = document.getElementById("fileInput");
+      if (!fi.files.length) { alert("Choose a WAV file first."); return; }
+      const formData = new FormData();
+      formData.append("audio", fi.files[0]);
+      const res = await fetch("/predict", { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById("result").textContent =
+          data.label + " (Probability: " + data.probability + "%)";
+      } else {
+        document.getElementById("result").textContent = "Error: " + data.error;
+      }
+    });
+  </script>
+</body>
+</html>
